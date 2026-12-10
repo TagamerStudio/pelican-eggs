@@ -229,4 +229,4 @@ variables:
     rules:
       - required
       - boolean
-    sort: 10
+    sort: 9

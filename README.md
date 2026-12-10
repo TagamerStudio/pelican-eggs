@@ -7,10 +7,10 @@ the same major, so native modules are built and loaded with a compatible ABI.
 
 ## Eggs
 
-| Egg | Node.js | Path |
-| --- | --- | --- |
-| Tagamer Node.js 24 | 24 | `nodejs-24/egg.yaml` |
-| Tagamer Node.js 26 | 26 | `nodejs-26/egg.yaml` |
+| Egg                | Node.js | Path                 |
+| ------------------ | ------- | -------------------- |
+| Tagamer Node.js 24 | 24      | `nodejs-24/egg.yaml` |
+| Tagamer Node.js 26 | 26      | `nodejs-26/egg.yaml` |
 
 ## Import
 
@@ -23,15 +23,33 @@ raw file in this repository, so the panel can check for updates.
 - Uses `git fetch` and `git reset --hard` for deterministic updates.
 - Uses `npm ci` when a lockfile exists, otherwise `npm install`.
 - Installs development dependencies only when the application defines a build
-  script.
-- Runs the build when present.
+  script, because the build runs at start.
+- Never runs `npm run build`. The start command owns the build.
 - Supports additional packages through `NODE_PACKAGES` without changing the
   lockfile.
+
+## Build contract
+
+The installer only provisions code and dependencies. If the application needs a
+build, its start command must run it. The start command can build
+conditionally, so restarts without a new commit do not rebuild:
+
+```json
+{
+  "scripts": {
+    "start": "node index.js"
+  }
+}
+```
+
+`index.js` is application-specific. It should compare the current Git commit
+with the last successful build and run `npm run build` only when needed.
 
 ## Startup behavior
 
 - If `AUTO_UPDATE=1`, the startup checks the configured branch, updates the
-  checkout and rebuilds when the commit changes.
+  checkout and reinstalls dependencies when the commit changes.
+- The start command is responsible for building the application when needed.
 - Starts with `npm start` when the application defines a start script.
 - Otherwise starts `MAIN_FILE` with `node`, or with `ts-node` for TypeScript.
 - The main process listens on the Pelican allocation through the application's
@@ -39,16 +57,16 @@ raw file in this repository, so the panel can check for updates.
 
 ## Variables
 
-| Variable | Description |
-| --- | --- |
-| `GIT_ADDRESS` | Repository to clone |
-| `BRANCH` | Branch to install and update |
-| `USERNAME` / `ACCESS_TOKEN` | Private repository credentials |
-| `AUTO_UPDATE` | Update and rebuild on restart when set to `1` |
-| `MAIN_FILE` | Fallback entrypoint when there is no `start` script |
-| `NODE_ARGS` | Extra arguments for the fallback entrypoint |
-| `NODE_PACKAGES` | Additional packages installed without changing the lockfile |
-| `USER_UPLOAD` | Skip Git and install steps when set to `1` |
+| Variable                    | Description                                                     |
+| --------------------------- | --------------------------------------------------------------- |
+| `GIT_ADDRESS`               | Repository to clone                                             |
+| `BRANCH`                    | Branch to install and update                                    |
+| `USERNAME` / `ACCESS_TOKEN` | Private repository credentials                                  |
+| `AUTO_UPDATE`               | Update the checkout and dependencies on restart when set to `1` |
+| `MAIN_FILE`                 | Fallback entrypoint when there is no `start` script             |
+| `NODE_ARGS`                 | Extra arguments for the fallback entrypoint                     |
+| `NODE_PACKAGES`             | Additional packages installed without changing the lockfile     |
+| `USER_UPLOAD`               | Skip Git and install steps when set to `1`                      |
 
 ## Security
 

@@ -43,15 +43,6 @@ scripts:
       export GIT_TERMINAL_PROMPT=0
       export GIT_EDITOR=true
 
-      # Keep the Node heap below the Pelican allocation so the build does not trigger
-      # the container OOM killer before Node can report a normal heap failure.
-      if [ -n "${SERVER_MEMORY:-}" ]; then
-          case "${NODE_OPTIONS:-}" in
-              *max-old-space-size*) ;;
-              *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=$((SERVER_MEMORY * 3 / 4))" ;;
-          esac
-      fi
-
       if [ "${USER_UPLOAD}" == "true" ] || [ "${USER_UPLOAD}" == "1" ]; then
           echo "assuming user knows what they are doing"
           exit 0

@@ -13,7 +13,7 @@ docker_images:
   Nodejs 26: ghcr.io/pelican-eggs/yolks:nodejs_26
 file_denylist: {}
 startup_commands:
-  Default: "set -euo pipefail; cd /home/container; if [ \"${AUTO_UPDATE:-0}\" = \"1\" ] && [ -d .git ] && [ \"${USER_UPLOAD:-0}\" != \"1\" ]; then if timeout 60 env GIT_TERMINAL_PROMPT=0 git fetch --quiet origin; then LOCAL=$(git rev-parse HEAD); REMOTE=$(git rev-parse '@{u}' 2>/dev/null || git rev-parse \"origin/${BRANCH:-main}\"); if [ \"$LOCAL\" != \"$REMOTE\" ]; then git reset --hard \"$REMOTE\"; if [ -f package-lock.json ]; then npm ci --include=dev; else npm install --include=dev; fi; if [ -n \"${NODE_PACKAGES:-}\" ]; then npm install --no-save --package-lock=false ${NODE_PACKAGES}; fi; npm run build --if-present; fi; else echo \"git fetch failed; starting the current build\"; fi; fi; if [ -f package.json ] && node -e 'const p=require(\"./package.json\"); process.exit(p.scripts?.start ? 0 : 1)'; then exec npm start; fi; case \"${MAIN_FILE:-index.js}\" in *.js) exec node \"/home/container/${MAIN_FILE:-index.js}\" ${NODE_ARGS:-} ;; *.ts) exec ts-node --esm \"/home/container/${MAIN_FILE}\" ${NODE_ARGS:-} ;; *) exec node \"/home/container/${MAIN_FILE:-index.js}\" ${NODE_ARGS:-} ;; esac"
+  Default: "set -euo pipefail; cd /home/container; git config --global --add safe.directory /home/container; if [ \"${AUTO_UPDATE:-0}\" = \"1\" ] && [ -d .git ] && [ \"${USER_UPLOAD:-0}\" != \"1\" ]; then if timeout 60 env GIT_TERMINAL_PROMPT=0 git fetch --quiet origin; then LOCAL=$(git rev-parse HEAD); REMOTE=$(git rev-parse '@{u}' 2>/dev/null || git rev-parse \"origin/${BRANCH:-main}\"); if [ \"$LOCAL\" != \"$REMOTE\" ]; then git reset --hard \"$REMOTE\"; if [ -f package-lock.json ]; then npm ci --include=dev; else npm install --include=dev; fi; if [ -n \"${NODE_PACKAGES:-}\" ]; then npm install --no-save --package-lock=false ${NODE_PACKAGES}; fi; npm run build --if-present; fi; else echo \"git fetch failed; starting the current build\"; fi; fi; if [ -f package.json ] && node -e 'const p=require(\"./package.json\"); process.exit(p.scripts?.start ? 0 : 1)'; then exec npm start; fi; case \"${MAIN_FILE:-index.js}\" in *.js) exec node \"/home/container/${MAIN_FILE:-index.js}\" ${NODE_ARGS:-} ;; *.ts) exec ts-node --esm \"/home/container/${MAIN_FILE}\" ${NODE_ARGS:-} ;; *) exec node \"/home/container/${MAIN_FILE:-index.js}\" ${NODE_ARGS:-} ;; esac"
 config:
   files: {}
   startup:
@@ -39,6 +39,7 @@ scripts:
 
       mkdir -p /mnt/server
       cd /mnt/server
+      git config --global --add safe.directory /mnt/server
 
       export GIT_TERMINAL_PROMPT=0
       export GIT_EDITOR=true
